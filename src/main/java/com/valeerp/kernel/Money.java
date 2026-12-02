@@ -1,7 +1,7 @@
 package com.valeerp.kernel;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -14,6 +14,7 @@ import java.util.Objects;
  * Persistible como {@code @Embedded} con {@code @AttributeOverride} por campo.
  */
 @Embeddable
+@JsonDeserialize(using = MoneyDeserializer.class)
 public final class Money {
 
     public static final int SCALE = 2;
@@ -33,7 +34,6 @@ public final class Money {
         this.currencyCode = currency.code();
     }
 
-    @JsonCreator
     public static Money fromJson(
             @JsonProperty("amount") BigDecimal amount,
             @JsonProperty("currency") String currency) {

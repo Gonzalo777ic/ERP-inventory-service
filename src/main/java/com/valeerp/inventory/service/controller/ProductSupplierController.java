@@ -62,6 +62,18 @@ public class ProductSupplierController {
             enforceSinglePreferredSupplier(relation.getProductId(), relation.getSupplierId());
         }
 
+        ProductSupplierId id = new ProductSupplierId(relation.getProductId(), relation.getSupplierId());
+        Optional<ProductSupplier> existing = psRepository.findById(id);
+        if (existing.isPresent()) {
+            ProductSupplier current = existing.get();
+            current.setSupplierProductCode(relation.getSupplierProductCode());
+            current.setUnitCost(relation.getUnitCost());
+            current.setLeadTimeDays(relation.getLeadTimeDays());
+            current.setIsPreferred(Boolean.TRUE.equals(relation.getIsPreferred()));
+            current.setIsActive(Boolean.TRUE.equals(relation.getIsActive()));
+            return ResponseEntity.ok(psRepository.save(current));
+        }
+
         ProductSupplier savedRelation = psRepository.save(relation);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedRelation);
     }
