@@ -1,5 +1,6 @@
 package com.valeerp.catalog;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -37,12 +38,12 @@ public final class CatalogProductDtos {
     public record CreateProductRequest(
             @NotBlank String sku,
             @NotBlank String name,
-            @NotBlank String productType,
+            String productType,
             String barcode,
             @NotNull Long brandId,
             @NotNull Long categoryId,
             @NotNull Long unitOfMeasureId,
-            @NotNull BigDecimal listPriceAmount,
+            @NotNull @JsonAlias("price") BigDecimal listPriceAmount,
             String listPriceCurrency,
             Integer minStockThreshold,
             CostingMethod costingMethod,
@@ -54,12 +55,12 @@ public final class CatalogProductDtos {
     public record UpdateProductRequest(
             @NotBlank String sku,
             @NotBlank String name,
-            @NotBlank String productType,
+            String productType,
             String barcode,
             @NotNull Long brandId,
             @NotNull Long categoryId,
             @NotNull Long unitOfMeasureId,
-            @NotNull BigDecimal listPriceAmount,
+            @NotNull @JsonAlias("price") BigDecimal listPriceAmount,
             String listPriceCurrency,
             Integer minStockThreshold,
             CostingMethod costingMethod,

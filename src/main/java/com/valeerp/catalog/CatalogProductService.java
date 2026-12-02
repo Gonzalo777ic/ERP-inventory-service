@@ -88,7 +88,7 @@ public class CatalogProductService {
         assertSkuFree(sku, null, null);
         assertBarcodeFree(request.barcode(), null, null);
         requireMasters(request.brandId(), request.categoryId(), request.unitOfMeasureId());
-        ProductType type = ProductType.parse(request.productType());
+        ProductType type = resolveType(request.productType());
         Money listPrice = CatalogMoneySupport.ofAmount(request.listPriceAmount(), request.listPriceCurrency());
         Money standard = request.standardCostAmount() == null
                 ? Money.zero(listPrice.currency())
@@ -109,7 +109,7 @@ public class CatalogProductService {
         assertBarcodeFree(request.barcode(), id, null);
         requireMasters(request.brandId(), request.categoryId(), request.unitOfMeasureId());
         product.rename(sku, request.name());
-        product.changeProductType(ProductType.parse(request.productType()));
+        product.changeProductType(resolveType(request.productType()));
         product.changeBarcode(request.barcode());
         product.assignCatalogRefs(request.brandId(), request.categoryId(), request.unitOfMeasureId());
         product.changeListPrice(CatalogMoneySupport.ofAmount(request.listPriceAmount(), request.listPriceCurrency()));
@@ -292,6 +292,13 @@ public class CatalogProductService {
                 moneyDto(product.valuationCost()),
                 imageUrl
         );
+    }
+
+    private ProductType resolveType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return ProductType.STORABLE;
+        }
+        return ProductType.parse(raw);
     }
 
     private String mainImageUrl(Long productId) {
