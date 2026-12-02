@@ -87,10 +87,23 @@ public class StockService {
                                      String lotNumber, String serialNumber, int quantity,
                                      Money unitCost, OperationType operationType,
                                      Long referenceId, String referenceService, String reason) {
+        return receive(productId, warehouseId, locationId, lotNumber, serialNumber, quantity, unitCost,
+                operationType, referenceId, referenceService, reason, null);
+    }
+
+    @Transactional
+    public InventoryMovement receive(Long productId, Long warehouseId, Long locationId,
+                                     String lotNumber, String serialNumber, int quantity,
+                                     Money unitCost, OperationType operationType,
+                                     Long referenceId, String referenceService, String reason,
+                                     java.time.LocalDate expirationDate) {
         if (quantity <= 0) {
             throw new DomainException("La cantidad recibida debe ser mayor que cero");
         }
         InventoryItem quant = findOrOpenQuant(productId, warehouseId, locationId, lotNumber, serialNumber, unitCost);
+        if (expirationDate != null) {
+            quant.rescheduleExpiration(expirationDate);
+        }
         return apply(quant, quantity,
                 operationType == null ? OperationType.RECEIPT : operationType,
                 reason, referenceId, referenceService);

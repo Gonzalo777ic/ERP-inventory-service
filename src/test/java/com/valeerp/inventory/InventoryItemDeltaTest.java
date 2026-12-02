@@ -38,8 +38,10 @@ class InventoryItemDeltaTest {
     }
 
     @Test
-    void refusesBlankLotName() {
-        assertThrows(DomainException.class, () -> InventoryItem.normalizeLot("  "));
+    void blankLotBecomesNamedUntrackedQuant() {
+        assertEquals("-", InventoryItem.normalizeLot("  "));
+        assertEquals("-", InventoryItem.normalizeLot(null));
+        assertEquals(true, InventoryItem.isUntrackedLot(InventoryItem.normalizeLot("-")));
     }
 
     private static InventoryItem open(String lot, String serial) {

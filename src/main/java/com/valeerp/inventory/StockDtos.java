@@ -82,14 +82,15 @@ public final class StockDtos {
             @NotNull Long productId,
             @NotNull Long warehouseId,
             Long internalLocationId,
-            @NotBlank String lotNumber,
+            String lotNumber,
             String serialNumber,
             @NotNull Integer quantity,
             OperationType operationType,
             @NotBlank String reason,
             Long referenceId,
             String referenceService,
-            Money unitCost
+            Money unitCost,
+            LocalDate expirationDate
     ) {
     }
 

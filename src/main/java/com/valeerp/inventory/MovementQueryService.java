@@ -66,7 +66,8 @@ public class MovementQueryService {
                 request.operationType() == null ? OperationType.RECEIPT : request.operationType(),
                 request.referenceId(),
                 request.referenceService(),
-                request.reason()
+                request.reason(),
+                request.expirationDate()
         );
         return toResponse(created);
     }

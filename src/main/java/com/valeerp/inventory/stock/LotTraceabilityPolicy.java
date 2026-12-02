@@ -19,9 +19,6 @@ public final class LotTraceabilityPolicy {
         if (quant.getLotNumber() == null || quant.getLotNumber().isBlank()) {
             throw new DomainException("El movimiento debe nombrar el lote; no se elige uno al azar");
         }
-        if ("-".equals(quant.getLotNumber())) {
-            throw new DomainException("El movimiento exige un número de lote real, no el marcador sin trazabilidad");
-        }
     }
 
     public static void assertMasters(Long stockLotId, InventoryItem quant, Long stockSerialId) {

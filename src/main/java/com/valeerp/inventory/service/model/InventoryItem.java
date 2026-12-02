@@ -256,11 +256,19 @@ public class InventoryItem extends SoftDeletable {
         return entryDate;
     }
 
+    /**
+     * Lote en blanco es el cuant sin trazabilidad de lote, nombrado de forma explícita.
+     * No elige un lote entre varios.
+     */
     public static String normalizeLot(String lotNumber) {
-        if (lotNumber == null || lotNumber.isBlank()) {
-            throw new DomainException("El movimiento debe nombrar el lote; no se elige uno al azar");
+        if (lotNumber == null || lotNumber.isBlank() || UNTRACKED_LOT.equals(lotNumber.trim())) {
+            return UNTRACKED_LOT;
         }
         return lotNumber.trim().toUpperCase();
+    }
+
+    public static boolean isUntrackedLot(String lotNumber) {
+        return UNTRACKED_LOT.equals(lotNumber);
     }
 
     public static String normalizeSerial(String serialNumber) {

@@ -91,12 +91,13 @@ class StockInvariantTest {
     }
 
     @Test
-    void untrackedLotMarkerIsRejectedByTraceabilityPolicy() throws Exception {
+    void untrackedLotIsANamedQuant() throws Exception {
         InventoryItem quant = openQuant("TMP", null);
         Field lot = InventoryItem.class.getDeclaredField("lotNumber");
         lot.setAccessible(true);
         lot.set(quant, "-");
-        assertThrows(DomainException.class, () -> LotTraceabilityPolicy.assertQuantReady(quant));
+        LotTraceabilityPolicy.assertQuantReady(quant);
+        assertEquals("-", quant.getLotNumber());
     }
 
     private static InventoryItem openQuant(String lotNumber, String serial) {
