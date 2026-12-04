@@ -13,10 +13,16 @@ public class PurchaseCatalogService {
 
     private final PurchaseVoucherTypeRepository voucherTypes;
     private final PurchasePaymentTermRepository paymentTerms;
+    private final PurchaseReceiptConditionRepository receiptConditions;
 
-    public PurchaseCatalogService(PurchaseVoucherTypeRepository voucherTypes, PurchasePaymentTermRepository paymentTerms) {
+    public PurchaseCatalogService(
+            PurchaseVoucherTypeRepository voucherTypes,
+            PurchasePaymentTermRepository paymentTerms,
+            PurchaseReceiptConditionRepository receiptConditions
+    ) {
         this.voucherTypes = voucherTypes;
         this.paymentTerms = paymentTerms;
+        this.receiptConditions = receiptConditions;
     }
 
     @Transactional(readOnly = true)
@@ -75,19 +81,61 @@ public class PurchaseCatalogService {
         paymentTerms.save(term);
     }
 
+    @Transactional(readOnly = true)
+    public List<PurchaseReceiptCondition> receiptConditions() {
+        return receiptConditions.findAll();
+    }
+
+    @Transactional
+    public PurchaseReceiptCondition openReceiptCondition(String code, String name) {
+        ensureReceiptConditionCode(code, null);
+        return receiptConditions.save(PurchaseReceiptCondition.open(code, name));
+    }
+
+    @Transactional
+    public PurchaseReceiptCondition renameReceiptCondition(Long id, String code, String name) {
+        PurchaseReceiptCondition condition = receiptConditions.findById(id)
+                .orElseThrow(() -> new DomainException("Condición de recepción no encontrada"));
+        ensureReceiptConditionCode(code, id);
+        condition.rename(code, name);
+        return receiptConditions.save(condition);
+    }
+
+    @Transactional
+    public void retireReceiptCondition(Long id) {
+        PurchaseReceiptCondition condition = receiptConditions.findById(id)
+                .orElseThrow(() -> new DomainException("Condición de recepción no encontrada"));
+        condition.retire(Actors.current(), Instant.now());
+        receiptConditions.save(condition);
+    }
+
+    public PurchaseVoucherType requireVoucher(Long id) {
+        return voucherTypes.findById(id).orElseThrow(() -> new DomainException("Tipo de comprobante no encontrado"));
+    }
+
+    public PurchasePaymentTerm requirePaymentTerm(Long id) {
+        return paymentTerms.findById(id).orElseThrow(() -> new DomainException("Forma de pago no encontrada"));
+    }
+
+    public PurchaseReceiptCondition requireReceiptCondition(Long id) {
+        return receiptConditions.findById(id).orElseThrow(() -> new DomainException("Condición de recepción no encontrada"));
+    }
+
     private void ensureVoucherCode(String code, Long currentId) {
         voucherTypes.findByCode(code == null ? "" : code.trim())
                 .filter(found -> currentId == null || !currentId.equals(found.getId()))
-                .ifPresent(found -> {
-                    throw new DomainException("Ya existe un comprobante con ese código");
-                });
+                .ifPresent(found -> { throw new DomainException("Ya existe un comprobante con ese código"); });
     }
 
     private void ensureTermCode(String code, Long currentId) {
         paymentTerms.findByCode(code == null ? "" : code.trim())
                 .filter(found -> currentId == null || !currentId.equals(found.getId()))
-                .ifPresent(found -> {
-                    throw new DomainException("Ya existe una forma de pago con ese código");
-                });
+                .ifPresent(found -> { throw new DomainException("Ya existe una forma de pago con ese código"); });
+    }
+
+    private void ensureReceiptConditionCode(String code, Long currentId) {
+        receiptConditions.findByCode(code == null ? "" : code.trim())
+                .filter(found -> currentId == null || !currentId.equals(found.getId()))
+                .ifPresent(found -> { throw new DomainException("Ya existe una condición con ese código"); });
     }
 }

@@ -41,6 +41,18 @@ public final class WorldCatalog {
         return Arrays.stream(StreetType.values()).map(item -> new Option(item.name(), item.label()));
     }
 
+    public static Stream<Option> purchaseOrderTypes() {
+        return Arrays.stream(PurchaseOrderType.values()).map(item -> new Option(item.name(), item.label()));
+    }
+
+    public static Stream<Option> purchaseOrderSubtypes() {
+        return Arrays.stream(PurchaseOrderSubtype.values()).map(item -> new Option(item.name(), item.label()));
+    }
+
+    public static Stream<Option> receptionMethods() {
+        return Arrays.stream(PurchaseReceptionMethod.values()).map(item -> new Option(item.name(), item.label()));
+    }
+
     public record Option(String code, String label) {
     }
 }
