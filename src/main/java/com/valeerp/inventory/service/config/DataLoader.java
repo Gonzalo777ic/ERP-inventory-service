@@ -113,11 +113,11 @@ public class DataLoader implements CommandLineRunner {
             return;
         }
         supplierRepository.saveAll(List.of(
-                new Supplier(null, "Tech Global Distributors S.A.", "20512345678",
+                Supplier.registered("Tech Global Distributors S.A.", "20512345678",
                         "contacto@techglobal.com", "987654321", "Av. Central 123", "Javier Pérez"),
-                new Supplier(null, "Componentes Rápidos SAC", "20498765432",
+                Supplier.registered("Componentes Rápidos SAC", "20498765432",
                         "ventas@rapidos.com", "912345678", "Calle Falsa 45", "Luisa Gómez"),
-                new Supplier(null, "Insumos Eléctricos del Norte", "20555555555",
+                Supplier.registered("Insumos Eléctricos del Norte", "20555555555",
                         "norte@insumos.com", "999888777", "Jr. Trujillo 200", "Carlos Ruiz")
         ));
     }

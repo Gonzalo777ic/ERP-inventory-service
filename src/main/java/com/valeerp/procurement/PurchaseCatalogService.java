@@ -1,0 +1,93 @@
+package com.valeerp.procurement;
+
+import com.valeerp.kernel.Actors;
+import com.valeerp.kernel.DomainException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+
+@Service
+public class PurchaseCatalogService {
+
+    private final PurchaseVoucherTypeRepository voucherTypes;
+    private final PurchasePaymentTermRepository paymentTerms;
+
+    public PurchaseCatalogService(PurchaseVoucherTypeRepository voucherTypes, PurchasePaymentTermRepository paymentTerms) {
+        this.voucherTypes = voucherTypes;
+        this.paymentTerms = paymentTerms;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurchaseVoucherType> voucherTypes() {
+        return voucherTypes.findAll();
+    }
+
+    @Transactional
+    public PurchaseVoucherType openVoucher(String code, String name) {
+        ensureVoucherCode(code, null);
+        return voucherTypes.save(PurchaseVoucherType.open(code, name));
+    }
+
+    @Transactional
+    public PurchaseVoucherType renameVoucher(Long id, String code, String name) {
+        PurchaseVoucherType type = voucherTypes.findById(id)
+                .orElseThrow(() -> new DomainException("Tipo de comprobante no encontrado"));
+        ensureVoucherCode(code, id);
+        type.rename(code, name);
+        return voucherTypes.save(type);
+    }
+
+    @Transactional
+    public void retireVoucher(Long id) {
+        PurchaseVoucherType type = voucherTypes.findById(id)
+                .orElseThrow(() -> new DomainException("Tipo de comprobante no encontrado"));
+        type.retire(Actors.current(), Instant.now());
+        voucherTypes.save(type);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PurchasePaymentTerm> paymentTerms() {
+        return paymentTerms.findAll();
+    }
+
+    @Transactional
+    public PurchasePaymentTerm openTerm(String code, String name) {
+        ensureTermCode(code, null);
+        return paymentTerms.save(PurchasePaymentTerm.open(code, name));
+    }
+
+    @Transactional
+    public PurchasePaymentTerm renameTerm(Long id, String code, String name) {
+        PurchasePaymentTerm term = paymentTerms.findById(id)
+                .orElseThrow(() -> new DomainException("Forma de pago no encontrada"));
+        ensureTermCode(code, id);
+        term.rename(code, name);
+        return paymentTerms.save(term);
+    }
+
+    @Transactional
+    public void retireTerm(Long id) {
+        PurchasePaymentTerm term = paymentTerms.findById(id)
+                .orElseThrow(() -> new DomainException("Forma de pago no encontrada"));
+        term.retire(Actors.current(), Instant.now());
+        paymentTerms.save(term);
+    }
+
+    private void ensureVoucherCode(String code, Long currentId) {
+        voucherTypes.findByCode(code == null ? "" : code.trim())
+                .filter(found -> currentId == null || !currentId.equals(found.getId()))
+                .ifPresent(found -> {
+                    throw new DomainException("Ya existe un comprobante con ese código");
+                });
+    }
+
+    private void ensureTermCode(String code, Long currentId) {
+        paymentTerms.findByCode(code == null ? "" : code.trim())
+                .filter(found -> currentId == null || !currentId.equals(found.getId()))
+                .ifPresent(found -> {
+                    throw new DomainException("Ya existe una forma de pago con ese código");
+                });
+    }
+}

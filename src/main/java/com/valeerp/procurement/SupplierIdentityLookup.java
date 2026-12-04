@@ -25,16 +25,19 @@ public class SupplierIdentityLookup {
 
     static final int RUC_LENGTH = 11;
     static final int DNI_LENGTH = 8;
+    private static final String REGISTRY_COUNTRY = "PE";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
 
     private final IdentityLookupProperties properties;
     private final Environment environment;
+    private final UbigeoDirectory ubigeo;
     private final RestTemplate http;
 
-    public SupplierIdentityLookup(IdentityLookupProperties properties, Environment environment) {
+    public SupplierIdentityLookup(IdentityLookupProperties properties, Environment environment, UbigeoDirectory ubigeo) {
         this.properties = properties;
         this.environment = environment;
+        this.ubigeo = ubigeo;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);
@@ -49,7 +52,21 @@ public class SupplierIdentityLookup {
             if (body == null || body.razonSocial == null || body.razonSocial.isBlank()) {
                 throw new DomainException("No se encontró el RUC");
             }
-            return new RucView(number, body.razonSocial.trim(), blankToNull(body.direccion), blankToNull(body.estado), blankToNull(body.condicion));
+            FiscalAddressParser.Parsed address = FiscalAddressParser.parse(body.direccion);
+            return new RucView(
+                    number,
+                    body.razonSocial.trim(),
+                    blankToNull(body.direccion),
+                    blankToNull(body.estado),
+                    blankToNull(body.condicion),
+                    address.streetType() == null ? null : address.streetType().name(),
+                    address.streetName(),
+                    address.streetNumber(),
+                    address.apartment(),
+                    ubigeo.district(body.ubigeo),
+                    blankToNull(body.ubigeo),
+                    REGISTRY_COUNTRY
+            );
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 404) {
                 throw new DomainException("No se encontró el RUC");
@@ -78,7 +95,14 @@ public class SupplierIdentityLookup {
             if (name.isBlank()) {
                 throw new DomainException("No se encontró el DNI");
             }
-            return new DniView(number, name, blankToNull(body.data.nombres), blankToNull(body.data.apellidoPaterno), blankToNull(body.data.apellidoMaterno));
+            return new DniView(
+                    number,
+                    name,
+                    blankToNull(body.data.nombres),
+                    blankToNull(body.data.apellidoPaterno),
+                    blankToNull(body.data.apellidoMaterno),
+                    REGISTRY_COUNTRY
+            );
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 404) {
                 throw new DomainException("No se encontró el DNI");
@@ -138,10 +162,30 @@ public class SupplierIdentityLookup {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    public record RucView(String number, String name, String address, String status, String condition) {
+    public record RucView(
+            String number,
+            String name,
+            String address,
+            String status,
+            String condition,
+            String streetType,
+            String streetName,
+            String streetNumber,
+            String apartment,
+            String district,
+            String ubigeo,
+            String countryCode
+    ) {
     }
 
-    public record DniView(String number, String name, String givenNames, String paternalSurname, String maternalSurname) {
+    public record DniView(
+            String number,
+            String name,
+            String givenNames,
+            String paternalSurname,
+            String maternalSurname,
+            String countryCode
+    ) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -152,6 +196,7 @@ public class SupplierIdentityLookup {
         private String estado;
         private String condicion;
         private String direccion;
+        private String ubigeo;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

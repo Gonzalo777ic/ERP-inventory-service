@@ -64,6 +64,7 @@ public class SupplierController {
             );
         }
 
+        supplier.normalize();
         Supplier createdSupplier = supplierRepository.save(supplier);
         return new ResponseEntity<>(createdSupplier, HttpStatus.CREATED);
     }
@@ -88,12 +89,7 @@ public class SupplierController {
             }
         }
 
-        supplier.setName(supplierDetails.getName());
-        supplier.setTaxId(supplierDetails.getTaxId());
-        supplier.setEmail(supplierDetails.getEmail());
-        supplier.setPhone(supplierDetails.getPhone());
-        supplier.setAddress(supplierDetails.getAddress());
-        supplier.setContactName(supplierDetails.getContactName());
+        supplier.applyFrom(supplierDetails);
 
         Supplier updatedSupplier = supplierRepository.save(supplier);
         return ResponseEntity.ok(updatedSupplier);

@@ -110,8 +110,7 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
 
     private Supplier ensureDemoSupplier() {
         return supplierRepository.findByTaxId("20999999001").orElseGet(() -> {
-            Supplier supplier = new Supplier(
-                    null,
+            Supplier supplier = Supplier.registered(
                     "Proveedor Fixture Compras SAC",
                     "20999999001",
                     "compras-fixture@example.com",
