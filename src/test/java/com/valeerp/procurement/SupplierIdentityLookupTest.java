@@ -1,5 +1,6 @@
 package com.valeerp.procurement;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valeerp.kernel.DomainException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.StandardEnvironment;
@@ -37,5 +38,23 @@ class SupplierIdentityLookupTest {
         assertEquals("CENTENARIO", parsed.streetName());
         assertEquals("156", parsed.streetNumber());
         assertEquals("La Molina", new UbigeoDirectory().district("150114"));
+    }
+
+    @Test
+    void readsTheOpenRucPayloadIntoTheSupplierForm() throws Exception {
+        String payload = """
+                {"ruc":"20100047218","razon_social":"BANCO DE CREDITO DEL PERU","estado":"ACTIVO","condicion":"HABIDO","direccion":"JR. CENTENARIO NRO 156 URB. LADERAS DE MELGAREJO","ubigeo":"150114"}
+                """;
+        SupplierIdentityLookup.RucView view = SupplierIdentityLookup.readRuc(
+                "20100047218",
+                new ObjectMapper().readTree(payload),
+                new UbigeoDirectory()
+        );
+        assertEquals("BANCO DE CREDITO DEL PERU", view.name());
+        assertEquals("JR", view.streetType());
+        assertEquals("CENTENARIO", view.streetName());
+        assertEquals("156", view.streetNumber());
+        assertEquals("La Molina", view.district());
+        assertEquals("ACTIVO", view.status());
     }
 }

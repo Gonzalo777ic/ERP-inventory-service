@@ -1,8 +1,6 @@
 package com.valeerp.procurement;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.valeerp.kernel.DomainException;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpEntity;
@@ -48,25 +46,8 @@ public class SupplierIdentityLookup {
         String number = digits(raw, RUC_LENGTH, "RUC");
         String base = requireBase(properties.getOpenrucBaseUrl(), "La consulta de RUC no está configurada");
         try {
-            OpenRucBody body = http.getForObject(base + "/ruc/" + number, OpenRucBody.class);
-            if (body == null || body.razonSocial == null || body.razonSocial.isBlank()) {
-                throw new DomainException("No se encontró el RUC");
-            }
-            FiscalAddressParser.Parsed address = FiscalAddressParser.parse(body.direccion);
-            return new RucView(
-                    number,
-                    body.razonSocial.trim(),
-                    blankToNull(body.direccion),
-                    blankToNull(body.estado),
-                    blankToNull(body.condicion),
-                    address.streetType() == null ? null : address.streetType().name(),
-                    address.streetName(),
-                    address.streetNumber(),
-                    address.apartment(),
-                    ubigeo.district(body.ubigeo),
-                    blankToNull(body.ubigeo),
-                    REGISTRY_COUNTRY
-            );
+            JsonNode body = http.getForObject(base + "/ruc/" + number, JsonNode.class);
+            return readRuc(number, body, ubigeo);
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 404) {
                 throw new DomainException("No se encontró el RUC");
@@ -87,22 +68,8 @@ public class SupplierIdentityLookup {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(key);
         try {
-            ApiIntiBody body = http.exchange(base + "/dni/" + number, HttpMethod.GET, new HttpEntity<>(headers), ApiIntiBody.class).getBody();
-            if (body == null || !body.success || body.data == null) {
-                throw new DomainException("No se encontró el DNI");
-            }
-            String name = displayName(body.data);
-            if (name.isBlank()) {
-                throw new DomainException("No se encontró el DNI");
-            }
-            return new DniView(
-                    number,
-                    name,
-                    blankToNull(body.data.nombres),
-                    blankToNull(body.data.apellidoPaterno),
-                    blankToNull(body.data.apellidoMaterno),
-                    REGISTRY_COUNTRY
-            );
+            JsonNode body = http.exchange(base + "/dni/" + number, HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class).getBody();
+            return readDni(number, body);
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 404) {
                 throw new DomainException("No se encontró el DNI");
@@ -143,18 +110,48 @@ public class SupplierIdentityLookup {
         return number;
     }
 
-    private static String displayName(DniData data) {
-        if (data.nombreCompleto != null && !data.nombreCompleto.isBlank()) {
-            return data.nombreCompleto.trim();
+    static RucView readRuc(String number, JsonNode body, UbigeoDirectory districts) {
+        if (body == null || body.path("razon_social").asText("").isBlank()) {
+            throw new DomainException("No se encontró el RUC");
         }
-        return String.join(" ",
-                text(data.apellidoPaterno),
-                text(data.apellidoMaterno),
-                text(data.nombres)
-        ).replaceAll("\\s+", " ").trim();
+        String direccion = text(body, "direccion");
+        String ubigeo = text(body, "ubigeo");
+        FiscalAddressParser.Parsed address = FiscalAddressParser.parse(direccion);
+        return new RucView(
+                number,
+                body.path("razon_social").asText("").trim(),
+                blankToNull(direccion),
+                blankToNull(text(body, "estado")),
+                blankToNull(text(body, "condicion")),
+                address.streetType() == null ? null : address.streetType().name(),
+                address.streetName(),
+                address.streetNumber(),
+                address.apartment(),
+                districts.district(ubigeo),
+                blankToNull(ubigeo),
+                REGISTRY_COUNTRY
+        );
     }
 
-    private static String text(String value) {
+    static DniView readDni(String number, JsonNode body) {
+        JsonNode data = body == null ? null : body.path("data");
+        if (body == null || !body.path("success").asBoolean(false) || data == null || data.isMissingNode()) {
+            throw new DomainException("No se encontró el DNI");
+        }
+        String name = text(data, "nombreCompleto");
+        if (name.isBlank()) {
+            name = String.join(" ", text(data, "apellidoPaterno"), text(data, "apellidoMaterno"), text(data, "nombres"))
+                    .replaceAll("\\s+", " ")
+                    .trim();
+        }
+        if (name.isBlank()) {
+            throw new DomainException("No se encontró el DNI");
+        }
+        return new DniView(number, name, blankToNull(text(data, "nombres")), blankToNull(text(data, "apellidoPaterno")), blankToNull(text(data, "apellidoMaterno")), REGISTRY_COUNTRY);
+    }
+
+    private static String text(JsonNode node, String field) {
+        String value = node.path(field).asText("");
         return value == null ? "" : value.trim();
     }
 
@@ -188,30 +185,4 @@ public class SupplierIdentityLookup {
     ) {
     }
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
-    private static final class OpenRucBody {
-        @JsonProperty("razon_social")
-        private String razonSocial;
-        private String estado;
-        private String condicion;
-        private String direccion;
-        private String ubigeo;
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
-    private static final class ApiIntiBody {
-        private boolean success;
-        private DniData data;
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
-    private static final class DniData {
-        private String nombres;
-        private String apellidoPaterno;
-        private String apellidoMaterno;
-        private String nombreCompleto;
-    }
 }
