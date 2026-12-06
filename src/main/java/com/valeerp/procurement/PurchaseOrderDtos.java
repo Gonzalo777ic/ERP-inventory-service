@@ -53,7 +53,17 @@ public final class PurchaseOrderDtos {
     ) {}
 
     public record ReceiptLineRequest(@NotNull Long detailId, @NotNull @Positive Integer quantity) {}
-    public record ReceivePurchaseOrderRequest(@NotNull Long warehouseId, List<@Valid ReceiptLineRequest> lines) {}
+    public record ReceivePurchaseOrderRequest(
+            @NotNull Long warehouseId,
+            List<@Valid ReceiptLineRequest> lines,
+            LocalDate operationDate,
+            String accountingPeriod,
+            String localName,
+            String documentType,
+            String documentSeries,
+            String documentNumber,
+            String observations
+    ) {}
 
     public record PurchaseOrderLineResponse(
             Long id,

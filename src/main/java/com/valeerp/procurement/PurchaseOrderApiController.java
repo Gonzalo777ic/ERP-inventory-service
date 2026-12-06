@@ -60,6 +60,12 @@ public class PurchaseOrderApiController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_COMPRAS')")
     public PurchaseOrderResponse cancel(@PathVariable Long id) { return purchaseOrderService.cancel(id); }
 
+    @PostMapping("/{id}/reopen-draft")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_COMPRAS')")
+    public PurchaseOrderResponse reopenDraft(@PathVariable Long id) {
+        return purchaseOrderService.reopenDraft(id);
+    }
+
     @PostMapping("/{id}/receive")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_COMPRAS', 'ROLE_VENDOR')")
     public PurchaseOrderResponse receive(@PathVariable Long id, @Valid @RequestBody ReceivePurchaseOrderRequest request) {

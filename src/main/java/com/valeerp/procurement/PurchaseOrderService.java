@@ -5,6 +5,7 @@ import com.valeerp.inventory.service.model.PurchaseOrder;
 import com.valeerp.inventory.service.model.PurchaseOrderDetail;
 import com.valeerp.inventory.service.model.Supplier;
 import com.valeerp.inventory.service.model.Warehouse;
+import com.valeerp.inventory.service.repository.InventoryMovementRepository;
 import com.valeerp.inventory.service.repository.ProductRepository;
 import com.valeerp.inventory.service.repository.PurchaseOrderRepository;
 import com.valeerp.inventory.service.repository.SupplierRepository;
@@ -32,6 +33,8 @@ public class PurchaseOrderService {
     private final PurchaseReceiptService purchaseReceiptService;
     private final BusinessUnitService businessUnitService;
     private final PurchaseCatalogService purchaseCatalogService;
+    private final InventoryMovementRepository inventoryMovementRepository;
+    private final VendorBillRepository vendorBillRepository;
 
     public PurchaseOrderService(
             PurchaseOrderRepository purchaseOrderRepository,
@@ -41,7 +44,9 @@ public class PurchaseOrderService {
             ProcurementProperties procurementProperties,
             PurchaseReceiptService purchaseReceiptService,
             BusinessUnitService businessUnitService,
-            PurchaseCatalogService purchaseCatalogService
+            PurchaseCatalogService purchaseCatalogService,
+            InventoryMovementRepository inventoryMovementRepository,
+            VendorBillRepository vendorBillRepository
     ) {
         this.purchaseOrderRepository = purchaseOrderRepository;
         this.supplierRepository = supplierRepository;
@@ -51,6 +56,8 @@ public class PurchaseOrderService {
         this.purchaseReceiptService = purchaseReceiptService;
         this.businessUnitService = businessUnitService;
         this.purchaseCatalogService = purchaseCatalogService;
+        this.inventoryMovementRepository = inventoryMovementRepository;
+        this.vendorBillRepository = vendorBillRepository;
     }
 
     @Transactional(readOnly = true)
@@ -89,6 +96,18 @@ public class PurchaseOrderService {
     @Transactional public PurchaseOrderResponse rejectApproval(Long id) { PurchaseOrder order = requireOrder(id); order.rejectApproval(); return toResponse(purchaseOrderRepository.save(order)); }
     @Transactional public PurchaseOrderResponse cancel(Long id) { PurchaseOrder order = requireOrder(id); order.cancelOpen(); return toResponse(purchaseOrderRepository.save(order)); }
     @Transactional public PurchaseOrderResponse receive(Long id, PurchaseOrderDtos.ReceivePurchaseOrderRequest request) { return toResponse(purchaseReceiptService.receive(id, request)); }
+    @Transactional
+    public PurchaseOrderResponse reopenDraft(Long id) {
+        PurchaseOrder order = requireOrder(id);
+        if (!inventoryMovementRepository.findByReferenceServiceAndReferenceId("PROCUREMENT", id).isEmpty()) {
+            throw new DomainException("No se puede volver a borrador: la orden ya generó stock");
+        }
+        if (!vendorBillRepository.findByPurchaseOrderId(id).isEmpty()) {
+            throw new DomainException("No se puede volver a borrador: la orden ya tiene factura vinculada");
+        }
+        order.reopenDraft();
+        return toResponse(purchaseOrderRepository.save(order));
+    }
 
     private void applyHeader(PurchaseOrder order, Supplier supplier, HeaderRequest header) {
         businessUnitService.require(header.businessUnitId());

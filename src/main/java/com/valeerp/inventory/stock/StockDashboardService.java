@@ -7,8 +7,10 @@ import com.valeerp.inventory.picking.PickingRepository;
 import com.valeerp.inventory.service.model.AlertStatus;
 import com.valeerp.inventory.service.model.InventoryItem;
 import com.valeerp.inventory.service.model.PickingStatus;
+import com.valeerp.inventory.service.model.Product;
 import com.valeerp.inventory.service.repository.AlertRepository;
 import com.valeerp.inventory.service.repository.InventoryItemRepository;
+import com.valeerp.inventory.service.repository.ProductRepository;
 import com.valeerp.inventory.stock.StockDashboardDtos.QuantView;
 import com.valeerp.inventory.stock.StockDashboardDtos.Summary;
 import org.springframework.stereotype.Service;
@@ -26,17 +28,20 @@ public class StockDashboardService {
     private static final String ON_HAND_LOCATION = "STOCK";
 
     private final InventoryItemRepository itemRepository;
+    private final ProductRepository productRepository;
     private final AlertRepository alertRepository;
     private final PickingRepository pickingRepository;
     private final CycleCountRepository cycleCountRepository;
     private final Clock clock;
 
     public StockDashboardService(InventoryItemRepository itemRepository,
+                                 ProductRepository productRepository,
                                  AlertRepository alertRepository,
                                  PickingRepository pickingRepository,
                                  CycleCountRepository cycleCountRepository,
                                  Clock clock) {
         this.itemRepository = itemRepository;
+        this.productRepository = productRepository;
         this.alertRepository = alertRepository;
         this.pickingRepository = pickingRepository;
         this.cycleCountRepository = cycleCountRepository;
@@ -46,7 +51,8 @@ public class StockDashboardService {
     @Transactional(readOnly = true)
     public Summary summary() {
         List<InventoryItem> items = itemRepository.findAll();
-        Set<Long> skus = new HashSet<>();
+        List<Product> products = productRepository.findAll();
+        Set<Long> productsWithQuant = new HashSet<>();
         Set<Long> warehouses = new HashSet<>();
         int onHand = 0;
         int reserved = 0;
@@ -59,12 +65,17 @@ public class StockDashboardService {
             reserved += itemReserved;
             available += item.availableQuantity();
             if (item.getProduct() != null) {
-                skus.add(item.getProduct().getId());
+                productsWithQuant.add(item.getProduct().getId());
             }
             if (item.getWarehouse() != null) {
                 warehouses.add(item.getWarehouse().getId());
             }
             quants.add(toQuant(item, itemOnHand, itemReserved));
+        }
+        for (Product product : products) {
+            if (!productsWithQuant.contains(product.getId())) {
+                quants.add(toEmptyQuant(product));
+            }
         }
         int openPickings = pickingRepository.findByStatusOrderByCreatedAtDesc(PickingStatus.DRAFT).size()
                 + pickingRepository.findByStatusOrderByCreatedAtDesc(PickingStatus.CONFIRMED).size();
@@ -76,7 +87,7 @@ public class StockDashboardService {
         }
         return new Summary(
                 Instant.now(clock),
-                skus.size(),
+                products.size(),
                 warehouses.size(),
                 onHand,
                 reserved,
@@ -109,6 +120,25 @@ public class StockDashboardService {
                 onHand,
                 reserved,
                 item.availableQuantity(),
+                ""
+        );
+    }
+
+    private QuantView toEmptyQuant(Product product) {
+        return new QuantView(
+                -product.getId(),
+                product.getId(),
+                product.getSku(),
+                product.getName(),
+                null,
+                "—",
+                null,
+                "—",
+                ON_HAND_LOCATION,
+                null,
+                0,
+                0,
+                0,
                 ""
         );
     }

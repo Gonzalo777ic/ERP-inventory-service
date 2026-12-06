@@ -21,6 +21,11 @@ import java.util.List;
 @RequestMapping("/api/inventory/pickings")
 public class PickingController {
 
+    private static final String READ =
+            "hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR', 'ROLE_INVENTORY_MANAGER', 'ROLE_AUDITOR')";
+    private static final String WRITE =
+            "hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR', 'ROLE_INVENTORY_MANAGER')";
+
     private final PickingService pickingService;
 
     public PickingController(PickingService pickingService) {
@@ -28,7 +33,7 @@ public class PickingController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR', 'ROLE_AUDITOR')")
+    @PreAuthorize(READ)
     public List<PickingResponse> list(@RequestParam(required = false) Long companyId) {
         if (companyId == null) {
             return pickingService.listAll();
@@ -37,38 +42,38 @@ public class PickingController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR', 'ROLE_AUDITOR')")
+    @PreAuthorize(READ)
     public PickingResponse get(@PathVariable Long id) {
         return pickingService.get(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR')")
+    @PreAuthorize(WRITE)
     public PickingResponse create(@Valid @RequestBody CreatePickingRequest request) {
         return pickingService.create(request);
     }
 
     @PostMapping("/{id}/lines")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR')")
+    @PreAuthorize(WRITE)
     public PickingResponse addLine(@PathVariable Long id, @Valid @RequestBody AddPickingLineRequest request) {
         return pickingService.addLine(id, request);
     }
 
     @PostMapping("/{id}/confirm")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR')")
+    @PreAuthorize(WRITE)
     public PickingResponse confirm(@PathVariable Long id) {
         return pickingService.confirm(id);
     }
 
     @PostMapping("/{id}/complete")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR')")
+    @PreAuthorize(WRITE)
     public PickingResponse complete(@PathVariable Long id) {
         return pickingService.complete(id);
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_VENDOR')")
+    @PreAuthorize(WRITE)
     public PickingResponse cancel(@PathVariable Long id) {
         return pickingService.cancel(id);
     }

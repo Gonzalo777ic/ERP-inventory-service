@@ -50,6 +50,7 @@ public class PurchaseReceiptService {
         PurchaseOrder order = purchaseOrderRepository.findByIdWithDetailsAndSupplier(orderId)
                 .orElseThrow(() -> new DomainException("Orden de compra no encontrada"));
         Warehouse warehouse = requireWarehouse(request.warehouseId());
+        String receiptReason = buildReceiptReason(order.getId(), request);
 
         Map<Long, Integer> before = snapshotReceived(order);
         if (request.lines() == null || request.lines().isEmpty()) {
@@ -79,7 +80,7 @@ public class PurchaseReceiptService {
                     detail.getUnitCost(),
                     order.getId(),
                     REFERENCE_SERVICE,
-                    "Recepción OC " + order.getId() + " línea " + detail.getId()
+                    receiptReason + " línea " + detail.getId()
             );
             eventLines.add(new GoodsReceived.Line(
                     detail.getProduct().getId(),
@@ -105,7 +106,7 @@ public class PurchaseReceiptService {
     public PurchaseOrder receive(Long orderId) {
         Warehouse warehouse = warehouseRepository.findByIsMainTrue()
                 .orElseThrow(() -> new DomainException("No hay un almacén principal para recibir la mercadería"));
-        return receive(orderId, new ReceivePurchaseOrderRequest(warehouse.getId(), List.of()));
+        return receive(orderId, new ReceivePurchaseOrderRequest(warehouse.getId(), List.of(), null, null, null, null, null, null, null));
     }
 
     private Warehouse requireWarehouse(Long warehouseId) {
@@ -125,5 +126,27 @@ public class PurchaseReceiptService {
             snapshot.put(detail.getId(), detail.getReceivedQuantity() == null ? 0 : detail.getReceivedQuantity());
         }
         return snapshot;
+    }
+
+    private String buildReceiptReason(Long orderId, ReceivePurchaseOrderRequest request) {
+        StringBuilder reason = new StringBuilder("Recepción OC ").append(orderId);
+        if (request.documentType() != null && !request.documentType().isBlank()) {
+            reason.append(" ").append(request.documentType().trim());
+        }
+        String series = request.documentSeries() == null ? "" : request.documentSeries().trim();
+        String number = request.documentNumber() == null ? "" : request.documentNumber().trim();
+        if (!series.isBlank() || !number.isBlank()) {
+            reason.append(" ");
+            if (!series.isBlank()) {
+                reason.append(series);
+            }
+            if (!number.isBlank()) {
+                if (!series.isBlank()) {
+                    reason.append("-");
+                }
+                reason.append(number);
+            }
+        }
+        return reason.toString();
     }
 }

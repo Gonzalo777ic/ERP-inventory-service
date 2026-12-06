@@ -277,6 +277,21 @@ public class PurchaseOrder {
         this.status = target;
     }
 
+    public void reopenDraft() {
+        if (status == OrderStatus.BORRADOR) {
+            return;
+        }
+        if (details == null || details.isEmpty()) {
+            throw new DomainException("La orden no tiene líneas");
+        }
+        boolean anyReceived = details.stream()
+                .anyMatch(detail -> detail.getReceivedQuantity() != null && detail.getReceivedQuantity() > 0);
+        if (anyReceived) {
+            throw new DomainException("No se puede volver a borrador: la orden ya tiene recepciones");
+        }
+        this.status = OrderStatus.BORRADOR;
+    }
+
     public List<PurchaseOrderDetail> receive(Map<Long, Integer> quantitiesByDetailId) {
         if (status != OrderStatus.CONFIRMADO && status != OrderStatus.PARCIAL) throw new DomainException("Solo se recepciona una orden confirmada o parcialmente recibida");
         if (quantitiesByDetailId == null || quantitiesByDetailId.isEmpty()) throw new DomainException("La recepción exige al menos una línea");
