@@ -7,6 +7,7 @@ public final class InventoryBookRefs {
 
     public static final String PICKING = "inventory.picking";
     public static final String CYCLE_COUNT = "inventory.cycle-count";
+    public static final String DEMO_SEED = "inventory.demo-seed";
 
     private InventoryBookRefs() {
     }

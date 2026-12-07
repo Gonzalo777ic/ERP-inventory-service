@@ -8,7 +8,34 @@ public final class PurchaseRequirementViews {
     private PurchaseRequirementViews() {
     }
 
-    public static Summary summary(PurchaseRequirement requirement, String businessUnitName, long linkedOrders) {
+    public static Detail detail(
+            PurchaseRequirement requirement,
+            String businessUnitName,
+            List<OrderLink> orders,
+            List<QuotationLink> quotations,
+            long linkedQuotations
+    ) {
+        return new Detail(
+                summary(
+                        requirement,
+                        businessUnitName,
+                        orders.stream().filter(o -> "LINKED".equals(o.status())).count(),
+                        linkedQuotations
+                ),
+                requirement.getOpenedAt(),
+                requirement.getCancelledAt(),
+                requirement.getCancelReason(),
+                orders,
+                quotations
+        );
+    }
+
+    public static Summary summary(
+            PurchaseRequirement requirement,
+            String businessUnitName,
+            long linkedOrders,
+            long linkedQuotations
+    ) {
         return new Summary(
                 requirement.getId(),
                 requirement.getLegalEntityId(),
@@ -19,17 +46,8 @@ public final class PurchaseRequirementViews {
                 requirement.getStatus().name(),
                 requirement.getStatus().label(),
                 requirement.getRequestedAt(),
-                linkedOrders
-        );
-    }
-
-    public static Detail detail(PurchaseRequirement requirement, String businessUnitName, List<OrderLink> orders) {
-        return new Detail(
-                summary(requirement, businessUnitName, orders.stream().filter(o -> "LINKED".equals(o.status())).count()),
-                requirement.getOpenedAt(),
-                requirement.getCancelledAt(),
-                requirement.getCancelReason(),
-                orders
+                linkedOrders,
+                linkedQuotations
         );
     }
 
@@ -43,7 +61,8 @@ public final class PurchaseRequirementViews {
             String status,
             String statusLabel,
             Instant requestedAt,
-            long linkedOrders
+            long linkedOrders,
+            long linkedQuotations
     ) {
     }
 
@@ -52,7 +71,18 @@ public final class PurchaseRequirementViews {
             Instant openedAt,
             Instant cancelledAt,
             String cancelReason,
-            List<OrderLink> orders
+            List<OrderLink> orders,
+            List<QuotationLink> quotations
+    ) {
+    }
+
+    public record QuotationLink(
+            Long id,
+            Long supplierId,
+            String supplierName,
+            String status,
+            String totalEstimated,
+            String currency
     ) {
     }
 

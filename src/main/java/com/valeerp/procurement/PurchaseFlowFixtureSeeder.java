@@ -11,6 +11,7 @@ import com.valeerp.inventory.service.repository.PurchaseOrderRepository;
 import com.valeerp.inventory.service.repository.QuotationRepository;
 import com.valeerp.inventory.service.repository.SupplierRepository;
 import com.valeerp.inventory.service.repository.WarehouseRepository;
+import com.valeerp.demo.DemoSeedProperties;
 import com.valeerp.kernel.Money;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,8 +38,7 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PurchaseFlowFixtureSeeder.class);
 
-    private static final Long DEMO_COMPANY_ID = 1L;
-
+    private final DemoSeedProperties demoSeedProperties;
     private final QuotationRepository quotationRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final SupplierRepository supplierRepository;
@@ -48,7 +48,8 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
     private final ProcurementProperties procurementProperties;
     private final FrameworkAgreementService frameworkAgreementService;
 
-    public PurchaseFlowFixtureSeeder(QuotationRepository quotationRepository,
+    public PurchaseFlowFixtureSeeder(DemoSeedProperties demoSeedProperties,
+                                     QuotationRepository quotationRepository,
                                      PurchaseOrderRepository purchaseOrderRepository,
                                      SupplierRepository supplierRepository,
                                      ProductRepository productRepository,
@@ -56,6 +57,7 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
                                      PurchaseReceiptService purchaseReceiptService,
                                      ProcurementProperties procurementProperties,
                                      FrameworkAgreementService frameworkAgreementService) {
+        this.demoSeedProperties = demoSeedProperties;
         this.quotationRepository = quotationRepository;
         this.purchaseOrderRepository = purchaseOrderRepository;
         this.supplierRepository = supplierRepository;
@@ -109,14 +111,14 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
     }
 
     private Supplier ensureDemoSupplier() {
-        return supplierRepository.findByTaxId("20999999001").orElseGet(() -> {
+        return supplierRepository.findByTaxId(PurchaseFlowSeedData.SUPPLIER_TAX_ID).orElseGet(() -> {
             Supplier supplier = Supplier.registered(
-                    "Proveedor Fixture Compras SAC",
-                    "20999999001",
-                    "compras-fixture@example.com",
-                    "999000111",
-                    "Av. Demo 100",
-                    "Contacto Fixture"
+                    PurchaseFlowSeedData.SUPPLIER_NAME,
+                    PurchaseFlowSeedData.SUPPLIER_TAX_ID,
+                    PurchaseFlowSeedData.SUPPLIER_EMAIL,
+                    PurchaseFlowSeedData.SUPPLIER_PHONE,
+                    PurchaseFlowSeedData.SUPPLIER_ADDRESS,
+                    PurchaseFlowSeedData.SUPPLIER_CONTACT
             );
             return supplierRepository.save(supplier);
         });
@@ -127,11 +129,11 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
             return;
         }
         warehouseRepository.save(Warehouse.open(
-                DEMO_COMPANY_ID,
+                demoSeedProperties.getCompanyId(),
                 null,
-                "WH-MAIN",
-                "Almacén principal fixture",
-                "Lima",
+                PurchaseFlowSeedData.FALLBACK_WAREHOUSE_CODE,
+                PurchaseFlowSeedData.FALLBACK_WAREHOUSE_NAME,
+                PurchaseFlowSeedData.FALLBACK_WAREHOUSE_ADDRESS,
                 true
         ));
     }
@@ -139,11 +141,11 @@ public class PurchaseFlowFixtureSeeder implements ApplicationRunner {
     private void seedFrameworkAgreement(Supplier supplier, Product product, LocalDate today) {
         try {
             var created = frameworkAgreementService.create(new FrameworkAgreementDtos.CreateRequest(
-                    "FA-FIXTURE-001",
+                    PurchaseFlowSeedData.AGREEMENT_CODE,
                     supplier.getId(),
                     today.minusDays(1),
                     today.plusYears(1),
-                    "Acuerdo marco demo del flujo de compra",
+                    PurchaseFlowSeedData.AGREEMENT_NOTES,
                     List.of(new FrameworkAgreementDtos.LineRequest(
                             product.getId(),
                             Money.pen(100.00),

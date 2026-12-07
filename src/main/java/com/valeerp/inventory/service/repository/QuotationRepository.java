@@ -13,11 +13,25 @@ import java.util.Optional;
 @Repository
 public interface QuotationRepository extends JpaRepository<Quotation, Long> {
     List<Quotation> findBySupplierId(Long supplierId);
-    List<Quotation> findByStatusNot(QuotationStatus status); 
+    List<Quotation> findByStatusNot(QuotationStatus status);
+
+    List<Quotation> findByRequirementIdOrderByIdAsc(Long requirementId);
+
+    long countByRequirementId(Long requirementId);
 
     @Query("SELECT q FROM Quotation q LEFT JOIN FETCH q.details WHERE q.id = :id")
     Optional<Quotation> findByIdWithDetails(Long id);
 
     @Query("SELECT DISTINCT q FROM Quotation q LEFT JOIN FETCH q.supplier LEFT JOIN FETCH q.details d LEFT JOIN FETCH d.product WHERE q.id IN :ids")
     List<Quotation> findAllWithDetailsByIdIn(@Param("ids") List<Long> ids);
+
+    @Query("""
+            SELECT DISTINCT q FROM Quotation q
+            LEFT JOIN FETCH q.supplier
+            LEFT JOIN FETCH q.details d
+            LEFT JOIN FETCH d.product
+            WHERE q.requirementId = :requirementId
+            ORDER BY q.id ASC
+            """)
+    List<Quotation> findByRequirementIdWithDetails(@Param("requirementId") Long requirementId);
 }

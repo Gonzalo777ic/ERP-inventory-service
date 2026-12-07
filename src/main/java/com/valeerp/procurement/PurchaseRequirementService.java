@@ -1,8 +1,11 @@
 package com.valeerp.procurement;
 
+import com.valeerp.inventory.service.model.Quotation;
 import com.valeerp.inventory.service.repository.PurchaseOrderRepository;
+import com.valeerp.inventory.service.repository.QuotationRepository;
 import com.valeerp.kernel.Actors;
 import com.valeerp.kernel.DomainException;
+import com.valeerp.kernel.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,17 +19,20 @@ public class PurchaseRequirementService {
     private final PurchaseRequirementOrderLinkRepository links;
     private final BusinessUnitService businessUnits;
     private final PurchaseOrderRepository purchaseOrders;
+    private final QuotationRepository quotations;
 
     public PurchaseRequirementService(
             PurchaseRequirementRepository requirements,
             PurchaseRequirementOrderLinkRepository links,
             BusinessUnitService businessUnits,
-            PurchaseOrderRepository purchaseOrders
+            PurchaseOrderRepository purchaseOrders,
+            QuotationRepository quotations
     ) {
         this.requirements = requirements;
         this.links = links;
         this.businessUnits = businessUnits;
         this.purchaseOrders = purchaseOrders;
+        this.quotations = quotations;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +48,17 @@ public class PurchaseRequirementService {
         List<PurchaseRequirementViews.OrderLink> orderLinks = links.findByRequirementIdOrderByLinkedAtDesc(id).stream()
                 .map(this::orderLink)
                 .toList();
-        return PurchaseRequirementViews.detail(requirement, unitName(requirement.getBusinessUnitId()), orderLinks);
+        List<PurchaseRequirementViews.QuotationLink> quotationLinks = quotations
+                .findByRequirementIdWithDetails(id).stream()
+                .map(this::quotationLink)
+                .toList();
+        return PurchaseRequirementViews.detail(
+                requirement,
+                unitName(requirement.getBusinessUnitId()),
+                orderLinks,
+                quotationLinks,
+                quotationLinks.size()
+        );
     }
 
     @Transactional
@@ -82,6 +98,13 @@ public class PurchaseRequirementService {
         return summary(requirements.save(requirement));
     }
 
+    /** Valida que el requerimiento pueda originar cotizaciones. */
+    @Transactional(readOnly = true)
+    public void requireOpenForQuotation(Long requirementId) {
+        PurchaseRequirement requirement = require(requirementId);
+        requirement.ensureLinkable();
+    }
+
     @Transactional
     public PurchaseRequirementViews.OrderLink linkOrder(Long requirementId, Long purchaseOrderId) {
         PurchaseRequirement requirement = require(requirementId);
@@ -92,7 +115,7 @@ public class PurchaseRequirementService {
         PurchaseRequirementOrderLink link = links.findByRequirementIdAndPurchaseOrderId(requirementId, purchaseOrderId)
                 .map(existing -> {
                     if (existing.getStatus() == RequirementOrderLinkStatus.LINKED) {
-                        throw new DomainException("La orden ya está vinculada a este requerimiento");
+                        return existing;
                     }
                     existing.relink(actor, now);
                     return existing;
@@ -124,8 +147,14 @@ public class PurchaseRequirementService {
     }
 
     private PurchaseRequirementViews.Summary summary(PurchaseRequirement requirement) {
-        long linked = links.findByRequirementIdAndStatus(requirement.getId(), RequirementOrderLinkStatus.LINKED).size();
-        return PurchaseRequirementViews.summary(requirement, unitName(requirement.getBusinessUnitId()), linked);
+        long linkedOrders = links.findByRequirementIdAndStatus(requirement.getId(), RequirementOrderLinkStatus.LINKED).size();
+        long linkedQuotations = quotations.countByRequirementId(requirement.getId());
+        return PurchaseRequirementViews.summary(
+                requirement,
+                unitName(requirement.getBusinessUnitId()),
+                linkedOrders,
+                linkedQuotations
+        );
     }
 
     private PurchaseRequirementViews.OrderLink orderLink(PurchaseRequirementOrderLink link) {
@@ -135,6 +164,18 @@ public class PurchaseRequirementService {
                 link.getStatus().name(),
                 link.getLinkedAt(),
                 link.getLinkedBy()
+        );
+    }
+
+    private PurchaseRequirementViews.QuotationLink quotationLink(Quotation quotation) {
+        Money total = quotation.getTotalEstimated();
+        return new PurchaseRequirementViews.QuotationLink(
+                quotation.getId(),
+                quotation.getSupplier().getId(),
+                quotation.getSupplier().getName(),
+                quotation.getStatus().name(),
+                total == null ? "0.00" : total.amount().toPlainString(),
+                total == null ? "PEN" : total.currencyCode()
         );
     }
 

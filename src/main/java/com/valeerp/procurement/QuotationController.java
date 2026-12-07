@@ -29,8 +29,9 @@ public class QuotationController {
     }
 
     @GetMapping
-    public List<QuotationResponse> list(@RequestParam(required = false) Long supplierId) {
-        return quotationService.list(supplierId);
+    public List<QuotationResponse> list(@RequestParam(required = false) Long supplierId,
+                                        @RequestParam(required = false) Long requirementId) {
+        return quotationService.list(supplierId, requirementId);
     }
 
     @GetMapping("/{id}")

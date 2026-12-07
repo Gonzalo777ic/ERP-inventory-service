@@ -31,6 +31,7 @@ public final class QuotationDtos {
 
     public record CreateRequest(
             @NotNull Long supplierId,
+            Long requirementId,
             LocalDate requestDate,
             LocalDate expirationDate,
             String notes,
@@ -61,6 +62,7 @@ public final class QuotationDtos {
             Long id,
             Long supplierId,
             String supplierName,
+            Long requirementId,
             LocalDate requestDate,
             LocalDate expirationDate,
             QuotationStatus status,

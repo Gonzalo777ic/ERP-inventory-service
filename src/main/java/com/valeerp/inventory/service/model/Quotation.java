@@ -60,6 +60,10 @@ public class Quotation {
     @Column(name = "notes", length = 1000)
     private String notes;
 
+    /** Requerimiento de compra que originó esta cotización (opcional). */
+    @Column(name = "requirement_id")
+    private Long requirementId;
+
     @OneToMany(mappedBy = "quotation", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuotationDetail> details = new ArrayList<>();
 
@@ -81,6 +85,10 @@ public class Quotation {
         quotation.notes = notes;
         quotation.totalEstimated = Money.zero(Currency.PEN);
         return quotation;
+    }
+
+    public void assignRequirement(Long requirementId) {
+        this.requirementId = requirementId;
     }
 
     public QuotationDetail addCatalogLine(Product product, int quantity, Money quotedPrice) {
@@ -282,6 +290,10 @@ public class Quotation {
 
     public String getNotes() {
         return notes;
+    }
+
+    public Long getRequirementId() {
+        return requirementId;
     }
 
     public List<QuotationDetail> getDetails() {

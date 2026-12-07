@@ -1,5 +1,6 @@
 package com.valeerp.procurement;
 
+import com.valeerp.procurement.PurchaseCatalogSeedData.NamedCode;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -8,25 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Catálogo inicial de comprobantes, formas de pago y condiciones de recepción.
+ * Datos en {@link PurchaseCatalogSeedData}.
  */
 @Component
 @Order(50)
 public class PurchaseCatalogSeeder implements ApplicationRunner {
-
-    private static final String[][] VOUCHERS = {
-            {"01", "Factura Electrónica"},
-            {"01-IE", "Factura Inafecta Electrónica SIN IGV"},
-            {"01-IM", "Factura Inafecta manual SIN IGV"},
-            {"FM", "Factura Manual"},
-            {"TF-IGV", "Ticket Factura con IGV"},
-            {"TF-SIGV", "Ticket factura sin IGV"},
-            {"91", "Comprobante no Domiciliado"}
-    };
-    private static final String[][] TERMS = {{"CONTADO", "Contado"}, {"CREDITO", "A crédito"}};
-    private static final String[][] CONDITIONS = {
-            {"PARCIAL", "Recepción parcial permitida"},
-            {"TOTAL", "Recepción total requerida"}
-    };
 
     private final PurchaseVoucherTypeRepository voucherTypes;
     private final PurchasePaymentTermRepository paymentTerms;
@@ -45,8 +32,20 @@ public class PurchaseCatalogSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (voucherTypes.count() == 0) for (String[] row : VOUCHERS) voucherTypes.save(PurchaseVoucherType.open(row[0], row[1]));
-        if (paymentTerms.count() == 0) for (String[] row : TERMS) paymentTerms.save(PurchasePaymentTerm.open(row[0], row[1]));
-        if (receiptConditions.count() == 0) for (String[] row : CONDITIONS) receiptConditions.save(PurchaseReceiptCondition.open(row[0], row[1]));
+        if (voucherTypes.count() == 0) {
+            for (NamedCode row : PurchaseCatalogSeedData.vouchers()) {
+                voucherTypes.save(PurchaseVoucherType.open(row.code(), row.name()));
+            }
+        }
+        if (paymentTerms.count() == 0) {
+            for (NamedCode row : PurchaseCatalogSeedData.paymentTerms()) {
+                paymentTerms.save(PurchasePaymentTerm.open(row.code(), row.name()));
+            }
+        }
+        if (receiptConditions.count() == 0) {
+            for (NamedCode row : PurchaseCatalogSeedData.receiptConditions()) {
+                receiptConditions.save(PurchaseReceiptCondition.open(row.code(), row.name()));
+            }
+        }
     }
 }

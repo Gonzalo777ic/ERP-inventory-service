@@ -32,6 +32,7 @@ public class QuotationService {
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
     private final PurchaseOrderRepository purchaseOrderRepository;
+    private final PurchaseRequirementService requirementService;
     private final Clock clock;
     private final ProcurementProperties procurementProperties;
 
@@ -39,21 +40,28 @@ public class QuotationService {
                             SupplierRepository supplierRepository,
                             ProductRepository productRepository,
                             PurchaseOrderRepository purchaseOrderRepository,
+                            PurchaseRequirementService requirementService,
                             Clock clock,
                             ProcurementProperties procurementProperties) {
         this.quotationRepository = quotationRepository;
         this.supplierRepository = supplierRepository;
         this.productRepository = productRepository;
         this.purchaseOrderRepository = purchaseOrderRepository;
+        this.requirementService = requirementService;
         this.clock = clock;
         this.procurementProperties = procurementProperties;
     }
 
     @Transactional(readOnly = true)
-    public List<QuotationResponse> list(Long supplierId) {
-        List<Quotation> quotations = supplierId == null
-                ? quotationRepository.findByStatusNot(QuotationStatus.BORRADOR)
-                : quotationRepository.findBySupplierId(supplierId);
+    public List<QuotationResponse> list(Long supplierId, Long requirementId) {
+        List<Quotation> quotations;
+        if (requirementId != null) {
+            quotations = quotationRepository.findByRequirementIdWithDetails(requirementId);
+        } else if (supplierId != null) {
+            quotations = quotationRepository.findBySupplierId(supplierId);
+        } else {
+            quotations = quotationRepository.findByStatusNot(QuotationStatus.BORRADOR);
+        }
         return quotations.stream().map(this::toResponse).toList();
     }
 
@@ -72,6 +80,10 @@ public class QuotationService {
                 request.expirationDate(),
                 request.notes()
         );
+        if (request.requirementId() != null) {
+            requirementService.requireOpenForQuotation(request.requirementId());
+            quotation.assignRequirement(request.requirementId());
+        }
         addLines(quotation, request.lines());
         return toResponse(quotationRepository.save(quotation));
     }
@@ -136,6 +148,9 @@ public class QuotationService {
                 procurementProperties.getDefaultLeadDays(), LocalDate.now(clock));
         quotationRepository.save(quotation);
         PurchaseOrder saved = purchaseOrderRepository.save(order);
+        if (quotation.getRequirementId() != null) {
+            requirementService.linkOrder(quotation.getRequirementId(), saved.getId());
+        }
         return new ConvertResponse(quotation.getId(), saved.getId(), quotation.getStatus());
     }
 
@@ -179,6 +194,7 @@ public class QuotationService {
                 quotation.getId(),
                 quotation.getSupplier().getId(),
                 quotation.getSupplier().getName(),
+                quotation.getRequirementId(),
                 quotation.getRequestDate(),
                 quotation.getExpirationDate(),
                 quotation.getStatus(),
